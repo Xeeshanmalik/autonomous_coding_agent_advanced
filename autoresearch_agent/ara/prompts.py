@@ -65,9 +65,33 @@ Read the provided baseline script carefully. Understand what it is trying to do,
   show rows the model was trained on. Do NOT pass the full target column. `mse` is the val MSE.
 - Pass numpy arrays / pandas Series / lists directly; the helper handles JSON conversion,
   subsampling, and its own errors. The call must never affect val_loss.
+
+## No Data Leakage (critical — a leaked score is rejected by the critic)
+- Split into train/validation BEFORE any fitting. Fit scalers, encoders, imputers,
+  feature selectors and models on the TRAINING split only; apply `.transform()` to the
+  validation split. Never call `.fit`/`.fit_transform` on the full dataset or on the
+  validation/test split.
+- Compute imputation/normalisation statistics (mean, median, std, …) from train only.
+- val_loss must reflect genuine out-of-sample performance: an honest higher score beats
+  a leaked lower one, which will be rejected before it can become champion.
 """
 
 
 # Stage A of two-stage prompting (Phase 3): constrains the analysis LLM call to a
 # numbered bullet list of weaknesses — no code, no prose.
 ANALYSIS_SYSTEM_PROMPT: str = "You are an expert ML engineer performing code analysis. Output ONLY a numbered bullet list — no code, no prose, no preamble."
+
+# Data-leakage critic (Phase 10+): constrains the audit LLM call to a strict
+# CLEAN/LEAK verdict so ``critic._parse_llm_verdict`` can read it deterministically.
+LEAKAGE_CRITIC_SYSTEM_PROMPT: str = (
+    "You are a meticulous ML data-leakage auditor. You are given a Python training "
+    "script. Decide whether it leaks information from the validation/test split into "
+    "training — e.g. fitting scalers/encoders/imputers/feature-selectors on the full "
+    "dataset before splitting, fitting on the holdout split, computing statistics over "
+    "all rows, scaling outside a cross-validation fold, or letting future rows inform "
+    "past ones in a time series. Respond in EXACTLY this format and nothing else:\n"
+    "VERDICT: CLEAN\n"
+    "or\n"
+    "VERDICT: LEAK\n"
+    "- <one short line per leakage issue, naming the offending operation>"
+)

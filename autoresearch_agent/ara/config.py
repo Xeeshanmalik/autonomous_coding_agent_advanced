@@ -82,6 +82,18 @@ HISTORY_COMPRESS_AFTER: int = 10
 # Whether crashed candidates get a parallel SelfHealer repair pass (Phase 10).
 ENABLE_SELF_HEALER: bool = os.environ.get("ENABLE_SELF_HEALER", "true").lower() == "true"
 
+# Data-leakage critic: audit every generated candidate BEFORE evaluation so a
+# leaked (artificially low) val_loss can never become champion.
+#   ENABLE_LEAKAGE_CRITIC    — master switch for the critic stage.
+#   LEAKAGE_CRITIC_USE_LLM   — add an LLM reasoning pass on top of the static AST
+#                              scan (off by default: the static scan is free and
+#                              deterministic; the LLM pass costs K calls/cycle).
+#   LEAKAGE_CRITIC_REPAIR    — give a flagged candidate one leakage-specific
+#                              repair attempt before dropping it.
+ENABLE_LEAKAGE_CRITIC: bool = os.environ.get("ENABLE_LEAKAGE_CRITIC", "true").lower() == "true"
+LEAKAGE_CRITIC_USE_LLM: bool = os.environ.get("LEAKAGE_CRITIC_USE_LLM", "false").lower() == "true"
+LEAKAGE_CRITIC_REPAIR: bool = os.environ.get("LEAKAGE_CRITIC_REPAIR", "true").lower() == "true"
+
 # ---------------------------------------------------------------------------
 # On-disk state paths (relative to the per-run working directory)
 # ---------------------------------------------------------------------------
