@@ -33,6 +33,7 @@ from typing import List, Tuple
 from ara import config, lifecycle
 from ara.agents import analyst_agent, code_gen_agent, eval_worker, self_healer_agent
 from ara.checkpoint import git_commit_champion, save_checkpoint
+from ara.critic import vet_candidates
 from ara.dashboard import emit_event
 from ara.history import compress_history, format_history_hint
 from ara.population import (
@@ -147,6 +148,15 @@ async def director_one_cycle(iteration: int, max_iterations: int, population: Po
                              experiment_log, history_prefix,
                              weakness_report.split("\n")[0][:100])
         return best_loss, experiment_log, history_prefix
+
+    if config.ENABLE_LEAKAGE_CRITIC:
+        print(f"[*] Director: Critic vetting {len(candidates)} candidate(s) for data leakage…")
+        candidates = await vet_candidates(candidates, program_instructions)
+        if not candidates:
+            print("[-] All candidates rejected for data leakage. Keeping current champion.")
+            _record_failed_cycle(iteration, best_loss, baseline_code, started_at,
+                                 experiment_log, history_prefix, "data_leakage")
+            return best_loss, experiment_log, history_prefix
 
     worktrees = [tempfile.mkdtemp(prefix=f"eval_{i}_") for i in range(len(candidates))]
     try:

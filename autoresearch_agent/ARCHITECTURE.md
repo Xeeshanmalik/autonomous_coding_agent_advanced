@@ -48,6 +48,9 @@ Cancellation: `server.py /cancel` sends SIGTERM to the process group →
             │   K × CodeGen  (parallel) ─► candidate scripts (ara/agents.py)    │
             │        │                                                          │
             │        ▼                                                          │
+            │   Critic (parallel) ─► reject/repair data leakage (ara/critic.py) │
+            │        │                                                          │
+            │        ▼                                                          │
             │   K × EvalWorker (parallel) ─► robust_eval ─► sandbox (Phase 1/8) │
             │        │                         (ara/evaluation.py, ara/sandbox) │
             │        ▼                                                          │
@@ -86,6 +89,7 @@ On normal completion, `cli.main` runs the champion once more and streams a
 | Self-healing (sync, legacy) | `ara/healing.py` | `execute_and_heal` *(currently unused)* |
 | Dashboard telemetry | `ara/dashboard.py` | `emit_event`, `emit_dashboard_data` |
 | Multi-agent harness (Phase 10) | `ara/agents.py` | `analyst_agent`, `code_gen_agent`, `eval_worker`, `self_healer_agent` |
+| Data-leakage critic | `ara/critic.py` | `detect_data_leakage`, `critic_agent`, `vet_candidates` |
 | Orchestration (Phase 10) | `ara/orchestrator.py` | `director_one_cycle`, `research_director` |
 | Entrypoint | `ara/cli.py` | `main`, `run` |
 
@@ -100,7 +104,7 @@ sandbox · evaluation · population · analysis ·   (domain services)
 dataset_introspect · bootstrap · checkpoint ·
 history · healing · dashboard
         ↓
-agents → orchestrator                            (Phase-10 harness)
+agents · critic → orchestrator                   (Phase-10 harness)
         ↓
 cli                                              (entrypoint)
 ```
