@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 
 const AGENT_BASE = "/agent";
+const AGENT_MODEL = import.meta.env.VITE_AGENT_MODEL || "qwen3.5:9b";
 const AUTORESEARCH_BASE = "/autoresearch";
 
 const SYNTHESIS_PROMPT = `You are an expert ML research engineer. Convert a user's raw idea into a precise, structured AutoResearch task definition in Markdown.
@@ -752,7 +753,7 @@ function TaskSynthesiser({ onAccept, disabled, modelChoice, apiKey }) {
         headers: { "Content-Type": "application/json" },
         signal: abortRef.current.signal,
         body: JSON.stringify({
-          model: "deepSeek-R1-Distill-Qwen-32B", stream: true,
+          model: AGENT_MODEL, stream: true,
           messages: [
             { role: "system", content: SYNTHESIS_PROMPT },
             { role: "user", content: prompt },
@@ -784,7 +785,13 @@ function TaskSynthesiser({ onAccept, disabled, modelChoice, apiKey }) {
   };
 
   const cancel = () => { abortRef.current?.abort(); setStatus(GEN_STATUS.IDLE); setPreview(""); };
-  const accept = () => { onAccept(preview); setStatus(GEN_STATUS.IDLE); setPreview(""); setPrompt(""); };
+  const accept = () => {
+    const clean = preview.replace(/<think>[\s\S]*?<\/think>\s*/gi, "").trim();
+    onAccept(clean || preview);
+    setStatus(GEN_STATUS.IDLE);
+    setPreview("");
+    setPrompt("");
+  };
   const discard = () => { setStatus(GEN_STATUS.IDLE); setPreview(""); };
 
   const loading = status === GEN_STATUS.LOADING;

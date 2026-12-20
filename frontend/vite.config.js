@@ -6,15 +6,15 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      // Route agent synthesis requests to Qwen on port 8082
+      // Route agent synthesis requests to local Ollama (override via VITE_AGENT_TARGET)
       '/agent': {
-        target: 'http://localhost:8082',
+        target: process.env.VITE_AGENT_TARGET || 'http://127.0.0.1:11434',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/agent/, '')
       },
-      // Route evolution core requests to the AutoResearcher on port 8081
+      // Route evolution core requests to the AutoResearcher on port 8000
       '/autoresearch': {
-        target: 'http://localhost:8000',
+        target: process.env.VITE_AUTORESEARCH_TARGET || 'http://127.0.0.1:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/autoresearch/, '')
       }
